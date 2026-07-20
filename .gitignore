@@ -8,6 +8,8 @@
 .externalNativeBuild
 .cxx
 app/build
+desktop/build
+.venv-icon
 .kotlin
 *.apk
 /artifacts/

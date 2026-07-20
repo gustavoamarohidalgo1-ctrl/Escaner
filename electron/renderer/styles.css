@@ -1,0 +1,800 @@
+/*
+ * Tema oscuro portado 1:1 de ui/theme/Theme.kt: cada color del esquema de
+ * Material 3 es una variable CSS. Las medidas replican los dp de Compose (1dp = 1px).
+ */
+:root {
+  --primary: #82D5C3;
+  --on-primary: #00382F;
+  --primary-container: #005046;
+  --on-primary-container: #B9F3E5;
+  --secondary: #B1CCC4;
+  --on-secondary: #1D3530;
+  --secondary-container: #354B45;
+  --on-secondary-container: #CDE8E0;
+  --tertiary: #A7CDDF;
+  --on-tertiary: #0D3445;
+  --background: #0C1211;
+  --on-background: #E0E8E4;
+  --surface: #121B19;
+  --on-surface: #E0E8E4;
+  --surface-variant: #24312E;
+  --on-surface-variant: #C3CCC8;
+  --surface-dim: #080D0C;
+  --surface-bright: #293330;
+  --surface-container-lowest: #070B0A;
+  --surface-container-low: #101816;
+  --surface-container: #141D1B;
+  --surface-container-high: #1C2724;
+  --surface-container-highest: #24312E;
+  --outline: #8D9793;
+  --outline-variant: #3D4945;
+  --error: #FFB4AB;
+  --on-error: #690005;
+  --error-container: #93000A;
+  --on-error-container: #FFDAD6;
+  --inverse-surface: #1C2724;
+  --inverse-on-surface: #E0E8E4;
+  --inverse-primary: #82D5C3;
+  --scrim: #000000;
+
+  /* Capas de estado de Material 3 (hover/focus/pulsado). */
+  --state-hover-on-surface: rgba(224, 232, 228, 0.08);
+  --state-hover-primary: rgba(130, 213, 195, 0.08);
+  --state-hover-error: rgba(255, 180, 171, 0.08);
+  --state-disabled-content: rgba(224, 232, 228, 0.38);
+  --state-disabled-container: rgba(224, 232, 228, 0.12);
+
+  --font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI",
+    Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+}
+
+body {
+  font-family: var(--font-family);
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--on-background);
+  background: var(--background);
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+  overflow: hidden;
+}
+
+.screen {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+/* --------------------------------------------------------------------------
+ * Barra superior (CenterAlignedTopAppBar: título centrado, titleLarge, negrita)
+ * ------------------------------------------------------------------------ */
+.topbar {
+  display: flex;
+  align-items: center;
+  height: 64px;
+  padding: 0 4px;
+  background: var(--surface);
+  flex: none;
+}
+
+.topbar-slot {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  min-width: 48px;
+}
+
+.topbar-slot-end {
+  justify-content: flex-end;
+}
+
+.topbar-title {
+  margin: 0;
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 700;
+  color: var(--on-surface);
+  text-align: center;
+  white-space: nowrap;
+}
+
+.icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  margin: 0;
+  padding: 0;
+  border: none;
+  border-radius: 24px;
+  background: transparent;
+  color: var(--on-surface-variant);
+  font-size: 22px;
+  cursor: pointer;
+}
+
+.icon-button:hover {
+  background: var(--state-hover-on-surface);
+}
+
+.icon-button .icon {
+  width: 24px;
+  height: 24px;
+  fill: currentColor;
+}
+
+.icon-button:disabled {
+  color: var(--state-disabled-content);
+  cursor: default;
+  background: transparent;
+}
+
+/* --------------------------------------------------------------------------
+ * Contenido: LazyColumn con padding 16 y separación 10
+ * ------------------------------------------------------------------------ */
+.content {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* En la ventana apaisada 16:9 el contenido conserva un ancho cómodo y centrado
+ * en lugar de estirarse de borde a borde. */
+.content > * {
+  width: 100%;
+  max-width: 720px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.cards-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* Tarjetas Material 3: contenedor surfaceContainerLow, esquinas 12dp. */
+.card {
+  background: var(--surface-container-low);
+  border-radius: 12px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 1px 3px 1px rgba(0, 0, 0, 0.15);
+}
+
+/* --------------------------------------------------------------------------
+ * Tarjeta resumen del día (containerColor = primaryContainer, padding 20)
+ * ------------------------------------------------------------------------ */
+.summary-card {
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+  padding: 20px;
+}
+
+.summary-date {
+  margin: 0 0 6px;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  letter-spacing: 0.1px;
+}
+
+.summary-total {
+  margin: 0;
+  font-size: 36px;
+  line-height: 44px;
+  font-weight: 700;
+  color: var(--primary);
+}
+
+.summary-count {
+  margin: 0;
+  font-size: 16px;
+  line-height: 24px;
+}
+
+/* --------------------------------------------------------------------------
+ * Botones (OutlinedButton 52dp, labelLarge en negrita, con ícono)
+ * ------------------------------------------------------------------------ */
+.btn-outlined {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  height: 52px;
+  padding: 0 24px;
+  border: 1px solid var(--outline-variant);
+  border-radius: 26px;
+  background: transparent;
+  color: var(--primary);
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 700;
+  letter-spacing: 0.1px;
+  cursor: pointer;
+}
+
+.btn-outlined:hover:not(:disabled) {
+  background: var(--state-hover-primary);
+}
+
+.btn-outlined:disabled {
+  border-color: var(--state-disabled-container);
+  color: var(--state-disabled-content);
+  cursor: default;
+}
+
+.btn-outlined .icon {
+  width: 18px;
+  height: 18px;
+  fill: currentColor;
+  flex: none;
+}
+
+/* --------------------------------------------------------------------------
+ * Textos de estado vacío y títulos de sección
+ * ------------------------------------------------------------------------ */
+.empty-text {
+  margin: 0;
+  padding: 28px 0;
+  font-size: 16px;
+  line-height: 24px;
+  color: var(--on-surface-variant);
+}
+
+.section-title {
+  margin: 0;
+  padding-top: 6px;
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 700;
+  letter-spacing: 0.15px;
+  color: var(--on-surface);
+}
+
+.catalog-count {
+  margin: 0;
+  font-size: 16px;
+  line-height: 24px;
+  color: var(--on-surface-variant);
+}
+
+/* --------------------------------------------------------------------------
+ * Tarjetas de venta (SaleHistoryCard)
+ * ------------------------------------------------------------------------ */
+.sale-row {
+  display: flex;
+  align-items: center;
+  padding: 8px 4px 8px 16px;
+}
+
+.sale-expand {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  margin: 0;
+  padding: 8px 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  border-radius: 8px;
+}
+
+.sale-head {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.sale-time {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 700;
+  letter-spacing: 0.1px;
+  color: var(--on-surface);
+}
+
+.sale-units {
+  font-size: 12px;
+  line-height: 16px;
+  letter-spacing: 0.4px;
+  color: var(--on-surface-variant);
+}
+
+.sale-total {
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 700;
+  letter-spacing: 0.15px;
+  color: var(--on-surface);
+  white-space: nowrap;
+}
+
+.sale-chevron {
+  width: 24px;
+  height: 24px;
+  margin-left: 6px;
+  fill: var(--on-surface);
+  flex: none;
+}
+
+.sale-delete {
+  color: var(--error);
+  flex: none;
+}
+
+.sale-delete:hover:not(:disabled) {
+  background: var(--state-hover-error);
+}
+
+.sale-delete:disabled {
+  color: var(--state-disabled-content);
+}
+
+.sale-items {
+  padding: 0 16px 16px;
+}
+
+.divider {
+  margin: 0 0 8px;
+  border: none;
+  border-top: 1px solid var(--outline-variant);
+}
+
+.sale-item {
+  display: flex;
+  align-items: center;
+  padding: 4px 0;
+  gap: 12px;
+}
+
+.sale-item-name {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+  line-height: 20px;
+  letter-spacing: 0.25px;
+  color: var(--on-surface);
+}
+
+.sale-item-subtotal {
+  font-size: 14px;
+  line-height: 20px;
+  letter-spacing: 0.25px;
+  color: var(--on-surface);
+  white-space: nowrap;
+}
+
+/* --------------------------------------------------------------------------
+ * Tarjetas de productos recordados (RememberedProductCard)
+ * ------------------------------------------------------------------------ */
+.product-row {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  margin: 0;
+  padding: 14px 16px;
+  border: none;
+  border-radius: 12px;
+  background: transparent;
+  color: inherit;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.product-row:hover {
+  background: var(--state-hover-on-surface);
+}
+
+.product-head {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.product-name {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 700;
+  letter-spacing: 0.1px;
+  color: var(--on-surface);
+}
+
+.product-hint {
+  font-size: 12px;
+  line-height: 16px;
+  letter-spacing: 0.4px;
+  color: var(--on-surface-variant);
+}
+
+.product-price {
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 700;
+  letter-spacing: 0.15px;
+  color: var(--on-surface);
+  white-space: nowrap;
+}
+
+.product-edit {
+  width: 24px;
+  height: 24px;
+  margin-left: 12px;
+  fill: var(--on-surface-variant);
+  flex: none;
+}
+
+/* --------------------------------------------------------------------------
+ * Diálogos (AlertDialog: contenedor surfaceContainerHigh, esquinas 28dp)
+ * ------------------------------------------------------------------------ */
+.dialog-scrim {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.32);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  z-index: 20;
+}
+
+.dialog {
+  width: 100%;
+  max-width: 360px;
+  min-width: 280px;
+  background: var(--surface-container-high);
+  border-radius: 28px;
+  padding: 24px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+
+.dialog-title {
+  margin: 0 0 16px;
+  font-size: 24px;
+  line-height: 32px;
+  font-weight: 400;
+  color: var(--on-surface);
+}
+
+.dialog-body {
+  display: flex;
+  flex-direction: column;
+}
+
+.dialog-text {
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+  letter-spacing: 0.25px;
+  color: var(--on-surface-variant);
+}
+
+.delete-question {
+  margin: 0 0 10px;
+  font-size: 16px;
+  line-height: 24px;
+  letter-spacing: 0.5px;
+  color: var(--on-surface-variant);
+}
+
+.dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+  margin-top: 24px;
+}
+
+/* TextButton: labelLarge, color primario. */
+.btn-text {
+  height: 40px;
+  padding: 0 12px;
+  border: none;
+  border-radius: 20px;
+  background: transparent;
+  color: var(--primary);
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  letter-spacing: 0.1px;
+  cursor: pointer;
+}
+
+.btn-text:hover:not(:disabled) {
+  background: var(--state-hover-primary);
+}
+
+.btn-text:disabled {
+  color: var(--state-disabled-content);
+  cursor: default;
+}
+
+/* Button relleno: contenedor primary, contenido onPrimary. */
+.btn-filled {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 24px;
+  border: none;
+  border-radius: 20px;
+  background: var(--primary);
+  color: var(--on-primary);
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  letter-spacing: 0.1px;
+  cursor: pointer;
+}
+
+.btn-filled:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.btn-filled:disabled {
+  background: var(--state-disabled-container);
+  color: var(--state-disabled-content);
+  cursor: default;
+}
+
+.btn-error {
+  background: var(--error);
+  color: var(--on-error);
+}
+
+.spinner {
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--on-primary);
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  flex: none;
+}
+
+.spinner-on-error {
+  border-color: var(--on-error);
+  border-top-color: transparent;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* --------------------------------------------------------------------------
+ * Campos de texto (OutlinedTextField: borde outline, etiqueta flotante,
+ * forma extraSmall 4dp, texto de apoyo debajo)
+ * ------------------------------------------------------------------------ */
+.text-field {
+  position: relative;
+  width: 100%;
+}
+
+.text-field input {
+  width: 100%;
+  height: 56px;
+  padding: 16px;
+  border: 1px solid var(--outline);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--on-surface);
+  font-family: inherit;
+  font-size: 16px;
+  line-height: 24px;
+  letter-spacing: 0.5px;
+  outline: none;
+  caret-color: var(--primary);
+  user-select: text;
+}
+
+.text-field input:focus {
+  border: 2px solid var(--primary);
+  padding: 15px;
+}
+
+/* El placeholder solo se ve con el campo enfocado, igual que en Material 3. */
+.text-field input:not(:focus)::placeholder {
+  color: transparent;
+}
+
+.text-field input::placeholder {
+  color: var(--on-surface-variant);
+}
+
+.text-field label {
+  position: absolute;
+  left: 12px;
+  top: 16px;
+  padding: 0 4px;
+  font-size: 16px;
+  line-height: 24px;
+  letter-spacing: 0.5px;
+  color: var(--on-surface-variant);
+  background: var(--surface-container-high);
+  pointer-events: none;
+  transition: top 0.15s ease, font-size 0.15s ease, line-height 0.15s ease;
+}
+
+.text-field input:focus + label,
+.text-field input:not(:placeholder-shown) + label,
+.text-field.floated label {
+  top: -8px;
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.text-field input:focus + label,
+.text-field.floated:focus-within label {
+  color: var(--primary);
+}
+
+.text-field .prefix {
+  position: absolute;
+  left: 16px;
+  top: 16px;
+  font-size: 16px;
+  line-height: 24px;
+  letter-spacing: 0.5px;
+  color: var(--on-surface-variant);
+  pointer-events: none;
+}
+
+.text-field-price input {
+  padding-left: 46px;
+}
+
+.text-field-price input:focus {
+  padding-left: 45px;
+}
+
+.text-field-price label {
+  left: 42px;
+}
+
+.text-field-price input:focus + label,
+.text-field-price input:not(:placeholder-shown) + label,
+.text-field-price.floated label {
+  left: 12px;
+}
+
+.supporting {
+  margin: 0;
+  padding: 4px 16px 0;
+  font-size: 12px;
+  line-height: 16px;
+  letter-spacing: 0.4px;
+  color: var(--on-surface-variant);
+}
+
+/* Estado de error del campo. */
+.text-field.error input,
+.text-field.error input:focus {
+  border-color: var(--error);
+  caret-color: var(--error);
+}
+
+.text-field.error label,
+.text-field.error input:focus + label {
+  color: var(--error);
+}
+
+.text-field.error .prefix {
+  color: var(--error);
+}
+
+.text-field.error .supporting {
+  color: var(--error);
+}
+
+/* Estado deshabilitado (mientras se guarda). */
+.text-field.disabled {
+  opacity: 0.5;
+}
+
+.text-field.disabled input {
+  cursor: default;
+}
+
+/* Lista de sugerencias bajo el campo nombre (filas clicables de 8/4dp). */
+.suggestions {
+  display: flex;
+  flex-direction: column;
+  margin-top: 4px;
+}
+
+.suggestions:empty {
+  display: none;
+}
+
+.suggestion-row {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  margin: 0;
+  padding: 8px 4px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.suggestion-row:hover {
+  background: var(--state-hover-on-surface);
+}
+
+.suggestion-name {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+  line-height: 20px;
+  letter-spacing: 0.25px;
+  color: var(--on-surface);
+}
+
+.suggestion-price {
+  font-size: 14px;
+  line-height: 20px;
+  letter-spacing: 0.25px;
+  color: var(--on-surface-variant);
+  white-space: nowrap;
+}
+
+/* Espacio entre el campo nombre/sugerencias y el campo precio (10dp). */
+.suggestions + .text-field-price,
+.text-field + .text-field-price {
+  margin-top: 10px;
+}
+
+/* --------------------------------------------------------------------------
+ * Snackbar (contenedor inverseSurface, texto inverseOnSurface, abajo)
+ * ------------------------------------------------------------------------ */
+.snackbar {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(720px, calc(100% - 32px));
+  bottom: 16px;
+  padding: 14px 16px;
+  border-radius: 4px;
+  background: var(--inverse-surface);
+  color: var(--inverse-on-surface);
+  font-size: 14px;
+  line-height: 20px;
+  letter-spacing: 0.25px;
+  box-shadow: 0 3px 5px rgba(0, 0, 0, 0.3), 0 6px 10px rgba(0, 0, 0, 0.2);
+  z-index: 30;
+}

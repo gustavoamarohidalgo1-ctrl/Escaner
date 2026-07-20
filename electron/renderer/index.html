@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="es-PE">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; script-src 'self'; style-src 'self'">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ventas del Día</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- Pantalla: Ventas de hoy -->
+  <div id="screen-daily" class="screen">
+    <header class="topbar">
+      <span class="topbar-slot"></span>
+      <h1 class="topbar-title">Ventas de hoy</h1>
+      <span class="topbar-slot topbar-slot-end">
+        <button id="btn-open-catalog" class="icon-button" type="button"
+                aria-label="Ver productos guardados" title="Ver productos guardados">📦</button>
+      </span>
+    </header>
+    <main class="content">
+      <section class="card summary-card">
+        <p id="summary-date" class="summary-date"></p>
+        <p id="summary-total" class="summary-total"></p>
+        <p id="summary-count" class="summary-count"></p>
+      </section>
+      <button id="btn-new-sale" class="btn-outlined" type="button">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+        <span class="btn-label">Venta manual</span>
+      </button>
+      <button id="btn-share" class="btn-outlined" type="button">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92 1.61 0 2.92-1.31 2.92-2.92s-1.31-2.92-2.92-2.92z"/></svg>
+        <span class="btn-label">Enviar por WhatsApp</span>
+      </button>
+      <p id="daily-empty" class="empty-text" hidden>Todavía no hay ventas guardadas hoy.</p>
+      <h2 id="daily-detail-title" class="section-title" hidden>Detalle de ventas</h2>
+      <div id="sales-list" class="cards-list"></div>
+    </main>
+  </div>
+
+  <!-- Pantalla: Productos -->
+  <div id="screen-catalog" class="screen" hidden>
+    <header class="topbar">
+      <span class="topbar-slot">
+        <button id="btn-back" class="icon-button" type="button" aria-label="Volver a ventas de hoy"
+                title="Volver a ventas de hoy">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
+        </button>
+      </span>
+      <h1 class="topbar-title">Productos</h1>
+      <span class="topbar-slot topbar-slot-end"></span>
+    </header>
+    <main class="content">
+      <p id="catalog-count" class="catalog-count" hidden></p>
+      <p id="catalog-empty" class="empty-text" hidden>Todavía no hay productos guardados. Se guardan automáticamente al registrar ventas.</p>
+      <div id="products-list" class="cards-list"></div>
+    </main>
+  </div>
+
+  <!-- Diálogo: Venta manual -->
+  <div id="dlg-manual" class="dialog-scrim" hidden>
+    <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dlg-manual-title">
+      <h2 id="dlg-manual-title" class="dialog-title">Venta manual</h2>
+      <div class="dialog-body">
+        <div class="text-field" id="tf-manual-name">
+          <input id="input-name" type="text" maxlength="80" placeholder=" "
+                 autocomplete="off" spellcheck="false">
+          <label for="input-name">Nombre</label>
+        </div>
+        <div id="suggestions" class="suggestions"></div>
+        <div class="text-field text-field-price" id="tf-manual-price">
+          <span class="prefix" aria-hidden="true">S/&nbsp;</span>
+          <input id="input-price" type="text" inputmode="decimal" placeholder="0.00"
+                 autocomplete="off" spellcheck="false">
+          <label for="input-price">Precio</label>
+          <p class="supporting" id="manual-price-supporting" hidden></p>
+        </div>
+      </div>
+      <div class="dialog-actions">
+        <button id="btn-manual-cancel" class="btn-text" type="button">Cancelar</button>
+        <button id="btn-manual-save" class="btn-filled" type="button">
+          <span class="spinner" hidden></span>
+          <span id="btn-manual-save-text">Guardar venta</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Diálogo: Eliminar venta -->
+  <div id="dlg-delete" class="dialog-scrim" hidden>
+    <div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="dlg-delete-title">
+      <h2 id="dlg-delete-title" class="dialog-title">Eliminar venta</h2>
+      <div class="dialog-body">
+        <p id="delete-question" class="delete-question"></p>
+        <p class="dialog-text">Solo se eliminará esta venta y su importe se descontará del total de hoy. Esta acción no se puede deshacer.</p>
+      </div>
+      <div class="dialog-actions">
+        <button id="btn-delete-cancel" class="btn-text" type="button">Cancelar</button>
+        <button id="btn-delete-confirm" class="btn-filled btn-error" type="button">
+          <span class="spinner spinner-on-error" hidden></span>
+          <span id="btn-delete-confirm-text">Eliminar venta</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Diálogo: Editar producto -->
+  <div id="dlg-edit" class="dialog-scrim" hidden>
+    <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dlg-edit-title">
+      <h2 id="dlg-edit-title" class="dialog-title">Editar producto</h2>
+      <div class="dialog-body">
+        <div class="text-field" id="tf-edit-name">
+          <input id="input-edit-name" type="text" maxlength="80" placeholder=" "
+                 autocomplete="off" spellcheck="false">
+          <label for="input-edit-name">Nombre</label>
+        </div>
+        <div class="text-field text-field-price" id="tf-edit-price">
+          <span class="prefix" aria-hidden="true">S/&nbsp;</span>
+          <input id="input-edit-price" type="text" inputmode="decimal" placeholder="0.00"
+                 autocomplete="off" spellcheck="false">
+          <label for="input-edit-price">Precio</label>
+          <p class="supporting" id="edit-price-supporting" hidden></p>
+        </div>
+      </div>
+      <div class="dialog-actions">
+        <button id="btn-edit-cancel" class="btn-text" type="button">Cancelar</button>
+        <button id="btn-edit-save" class="btn-filled" type="button">Guardar cambios</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="snackbar" class="snackbar" role="status" hidden></div>
+
+  <script src="../shared/money.js"></script>
+  <script src="../shared/rememberedProductKey.js"></script>
+  <script src="../shared/dates.js"></script>
+  <script src="../shared/suggestions.js"></script>
+  <script src="../shared/summarizeDailySales.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

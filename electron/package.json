@@ -1,0 +1,44 @@
+{
+  "name": "ventas-del-dia-electron",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Ventas del Día — versión de escritorio con Electron (Chromium + Node)",
+  "main": "main/main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test \"test/*.test.js\"",
+    "dist": "electron-builder --mac dmg --arm64",
+    "dist:dir": "electron-builder --mac --dir --arm64"
+  },
+  "build": {
+    "appId": "com.gustavo.escaner",
+    "productName": "Ventas del Dia",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main/**/*",
+      "renderer/**/*",
+      "shared/**/*",
+      "package.json"
+    ],
+    "asarUnpack": [
+      "node_modules/sql.js/**"
+    ],
+    "mac": {
+      "target": [
+        "dmg"
+      ],
+      "category": "public.app-category.finance",
+      "identity": null
+    }
+  },
+  "dependencies": {
+    "pdf-lib": "^1.17.1",
+    "sql.js": "^1.14.1"
+  },
+  "devDependencies": {
+    "electron": "^43.1.1",
+    "electron-builder": "^26.15.3"
+  }
+}
