@@ -6,6 +6,7 @@ import android.content.ClipData
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -21,10 +22,12 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.DeleteOutline
-import androidx.compose.material.icons.filled.ExpandLess
-import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -60,17 +63,23 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.gustavo.escaner.data.RememberedProductEntity
 import com.gustavo.escaner.data.SaleWithItems
+import com.gustavo.escaner.data.rememberedProductKey
 import com.gustavo.escaner.share.writeDailySalesPdf
+import com.gustavo.escaner.util.formatCentsForInput
 import com.gustavo.escaner.util.formatMoney
 import com.gustavo.escaner.util.parsePriceToCents
 import java.io.File
@@ -93,10 +102,17 @@ private val SaleTimeFormatter by lazy(LazyThreadSafetyMode.NONE) {
     DateTimeFormatter.ofPattern("h:mm a", PeruvianLocale)
 }
 
+private enum class AppScreen {
+    DailySummary,
+    Catalog,
+}
+
 @Composable
 fun StoreApp(viewModel: StoreViewModel) {
     val snackbarHostState = remember { SnackbarHostState() }
     val lifecycleOwner = LocalLifecycleOwner.current
+    val rememberedProducts by viewModel.rememberedProducts.collectAsStateWithLifecycle()
+    var screen by rememberSaveable { mutableStateOf(AppScreen.DailySummary) }
 
     DisposableEffect(lifecycleOwner, viewModel) {
         val observer = LifecycleEventObserver { _, event ->
@@ -112,10 +128,20 @@ fun StoreApp(viewModel: StoreViewModel) {
         }
     }
 
-    DailySummaryScreen(
-        viewModel = viewModel,
-        snackbarHostState = snackbarHostState,
-    )
+    when (screen) {
+        AppScreen.DailySummary -> DailySummaryScreen(
+            viewModel = viewModel,
+            snackbarHostState = snackbarHostState,
+            rememberedProducts = rememberedProducts,
+            onOpenCatalog = { screen = AppScreen.Catalog },
+        )
+        AppScreen.Catalog -> RememberedProductsScreen(
+            products = rememberedProducts,
+            snackbarHostState = snackbarHostState,
+            onBack = { screen = AppScreen.DailySummary },
+            onSaveProduct = viewModel::updateRememberedProduct,
+        )
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -123,6 +149,8 @@ fun StoreApp(viewModel: StoreViewModel) {
 private fun DailySummaryScreen(
     viewModel: StoreViewModel,
     snackbarHostState: SnackbarHostState,
+    rememberedProducts: List<RememberedProductEntity>,
+    onOpenCatalog: () -> Unit,
 ) {
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
@@ -156,6 +184,17 @@ private fun DailySummaryScreen(
         topBar = {
             CenterAlignedTopAppBar(
                 title = { Text("Ventas de hoy", fontWeight = FontWeight.Bold) },
+                actions = {
+                    IconButton(onClick = onOpenCatalog) {
+                        Text(
+                            text = "📦",
+                            fontSize = 22.sp,
+                            modifier = Modifier.semantics {
+                                contentDescription = "Ver productos guardados"
+                            },
+                        )
+                    }
+                },
             )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -311,6 +350,7 @@ private fun DailySummaryScreen(
     if (manualSaleEntryOpen) {
         ManualSaleDialog(
             saving = isSavingManualSale,
+            rememberedProducts = rememberedProducts,
             onCancel = cancelManualSaleEntry,
             onSave = saveManualSale,
         )
@@ -418,9 +458,9 @@ private fun SaleHistoryCard(
                     )
                     Icon(
                         imageVector = if (expanded) {
-                            Icons.Default.ExpandLess
+                            Icons.Default.KeyboardArrowUp
                         } else {
-                            Icons.Default.ExpandMore
+                            Icons.Default.KeyboardArrowDown
                         },
                         contentDescription = if (expanded) {
                             "Ocultar productos"
@@ -435,7 +475,7 @@ private fun SaleHistoryCard(
                     enabled = deleteEnabled,
                 ) {
                     Icon(
-                        imageVector = Icons.Default.DeleteOutline,
+                        imageVector = Icons.Default.Delete,
                         contentDescription = "Eliminar venta de $time",
                         tint = if (deleteEnabled) {
                             MaterialTheme.colorScheme.error
@@ -478,15 +518,24 @@ private fun SaleHistoryCard(
 @Composable
 private fun ManualSaleDialog(
     saving: Boolean,
+    rememberedProducts: List<RememberedProductEntity>,
     onCancel: () -> Unit,
     onSave: (String, Long) -> Unit,
 ) {
     var name by rememberSaveable { mutableStateOf("") }
     var price by rememberSaveable { mutableStateOf("") }
     var triedToSave by rememberSaveable { mutableStateOf(false) }
+    // Último precio puesto por el autocompletado: solo se sobrescribe el campo precio
+    // mientras el usuario no lo haya cambiado a mano.
+    var autofilledPrice by remember { mutableStateOf<String?>(null) }
     val focusRequester = remember { FocusRequester() }
     val parsedPrice = remember(price) { parsePriceToCents(price) }
     val valid = name.isNotBlank() && parsedPrice != null
+    // Se recalcula solo cuando cambia el texto o el catálogo; es una lista en memoria,
+    // nunca una consulta a la base de datos por tecla.
+    val suggestions = remember(name, rememberedProducts) {
+        suggestedRememberedProducts(name, rememberedProducts)
+    }
 
     LaunchedEffect(Unit) { focusRequester.requestFocus() }
 
@@ -504,7 +553,22 @@ private fun ManualSaleDialog(
             Column {
                 OutlinedTextField(
                     value = name,
-                    onValueChange = { if (it.length <= 80) name = it },
+                    onValueChange = { newName ->
+                        if (newName.length <= 80) {
+                            name = newName
+                            // Autocompleta el precio si el nombre ya se vendió antes.
+                            val key = rememberedProductKey(newName)
+                            if (key.isNotEmpty() && (price.isEmpty() || price == autofilledPrice)) {
+                                val remembered = rememberedProducts
+                                    .firstOrNull { it.normalizedName == key }
+                                if (remembered != null) {
+                                    val formatted = formatCentsForInput(remembered.priceCents)
+                                    price = formatted
+                                    autofilledPrice = formatted
+                                }
+                            }
+                        }
+                    },
                     label = { Text("Nombre") },
                     singleLine = true,
                     isError = triedToSave && name.isBlank(),
@@ -514,6 +578,34 @@ private fun ManualSaleDialog(
                         .fillMaxWidth()
                         .focusRequester(focusRequester),
                 )
+                if (suggestions.isNotEmpty()) {
+                    Spacer(Modifier.height(4.dp))
+                    suggestions.forEach { suggestion ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable(role = Role.Button) {
+                                    name = suggestion.displayName
+                                    val formatted = formatCentsForInput(suggestion.priceCents)
+                                    price = formatted
+                                    autofilledPrice = formatted
+                                }
+                                .padding(vertical = 8.dp, horizontal = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = suggestion.displayName,
+                                style = MaterialTheme.typography.bodyMedium,
+                                modifier = Modifier.weight(1f),
+                            )
+                            Text(
+                                text = formatMoney(suggestion.priceCents),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
                 Spacer(Modifier.height(10.dp))
                 OutlinedTextField(
                     value = price,
@@ -533,6 +625,8 @@ private fun ManualSaleDialog(
                     supportingText = {
                         if (triedToSave && parsedPrice == null) {
                             Text("Ingresa un precio mayor que cero")
+                        } else if (autofilledPrice != null && price == autofilledPrice) {
+                            Text("Precio recordado de ventas anteriores")
                         }
                     },
                     enabled = !saving,
@@ -624,6 +718,209 @@ private fun DeleteSaleConfirmationDialog(
                     Spacer(Modifier.size(8.dp))
                 }
                 Text(if (deleting) "Eliminando…" else "Eliminar venta")
+            }
+        },
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun RememberedProductsScreen(
+    products: List<RememberedProductEntity>,
+    snackbarHostState: SnackbarHostState,
+    onBack: () -> Unit,
+    onSaveProduct: (
+        currentNormalizedName: String,
+        newName: String,
+        newPriceCents: Long,
+    ) -> Unit,
+) {
+    var editingProduct by remember { mutableStateOf<RememberedProductEntity?>(null) }
+
+    BackHandler(onBack = onBack)
+
+    Scaffold(
+        topBar = {
+            CenterAlignedTopAppBar(
+                title = { Text("Productos", fontWeight = FontWeight.Bold) },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "Volver a ventas de hoy",
+                        )
+                    }
+                },
+            )
+        },
+        snackbarHost = { SnackbarHost(snackbarHostState) },
+    ) { innerPadding ->
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding),
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            if (products.isEmpty()) {
+                item(contentType = "texto") {
+                    Text(
+                        text = "Todavía no hay productos guardados. Se guardan " +
+                            "automáticamente al registrar ventas.",
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(vertical = 28.dp),
+                    )
+                }
+            } else {
+                item(contentType = "texto") {
+                    Text(
+                        text = "${products.size} producto${if (products.size == 1) "" else "s"}",
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                items(
+                    items = products,
+                    key = { it.normalizedName },
+                    contentType = { "producto" },
+                ) { product ->
+                    RememberedProductCard(
+                        product = product,
+                        onClick = { editingProduct = product },
+                    )
+                }
+            }
+        }
+    }
+
+    editingProduct?.let { product ->
+        EditRememberedProductDialog(
+            product = product,
+            onCancel = { editingProduct = null },
+            onSave = { newName, newPriceCents ->
+                editingProduct = null
+                onSaveProduct(product.normalizedName, newName, newPriceCents)
+            },
+        )
+    }
+}
+
+@Composable
+private fun RememberedProductCard(
+    product: RememberedProductEntity,
+    onClick: () -> Unit,
+) {
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(role = Role.Button, onClick = onClick)
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = product.displayName,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                )
+                Text(
+                    text = "Toca para editar",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Text(
+                text = formatMoney(product.priceCents),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+            )
+            Icon(
+                imageVector = Icons.Default.Edit,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = 12.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun EditRememberedProductDialog(
+    product: RememberedProductEntity,
+    onCancel: () -> Unit,
+    onSave: (String, Long) -> Unit,
+) {
+    var name by rememberSaveable(product.normalizedName) { mutableStateOf(product.displayName) }
+    var price by rememberSaveable(product.normalizedName) {
+        mutableStateOf(formatCentsForInput(product.priceCents))
+    }
+    var triedToSave by rememberSaveable(product.normalizedName) { mutableStateOf(false) }
+    val parsedPrice = remember(price) { parsePriceToCents(price) }
+    val valid = name.isNotBlank() && parsedPrice != null
+
+    fun submit() {
+        triedToSave = true
+        val cents = parsedPrice ?: return
+        if (name.isBlank()) return
+        onSave(name, cents)
+    }
+
+    AlertDialog(
+        onDismissRequest = onCancel,
+        title = { Text("Editar producto") },
+        text = {
+            Column {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { if (it.length <= 80) name = it },
+                    label = { Text("Nombre") },
+                    singleLine = true,
+                    isError = triedToSave && name.isBlank(),
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Spacer(Modifier.height(10.dp))
+                OutlinedTextField(
+                    value = price,
+                    onValueChange = { value ->
+                        if (
+                            value.length <= 12 &&
+                            value.all { it.isDigit() || it == ',' || it == '.' }
+                        ) {
+                            price = value
+                        }
+                    },
+                    label = { Text("Precio") },
+                    prefix = { Text("S/ ") },
+                    placeholder = { Text("0.00") },
+                    singleLine = true,
+                    isError = triedToSave && parsedPrice == null,
+                    supportingText = {
+                        if (triedToSave && parsedPrice == null) {
+                            Text("Ingresa un precio mayor que cero")
+                        }
+                    },
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Decimal,
+                        imeAction = ImeAction.Done,
+                    ),
+                    keyboardActions = KeyboardActions(
+                        onDone = { if (valid) submit() },
+                    ),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onCancel) {
+                Text("Cancelar")
+            }
+        },
+        confirmButton = {
+            Button(onClick = ::submit, enabled = valid) {
+                Text("Guardar cambios")
             }
         },
     )

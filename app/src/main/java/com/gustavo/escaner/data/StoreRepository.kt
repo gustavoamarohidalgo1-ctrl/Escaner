@@ -150,6 +150,39 @@ class StoreRepository internal constructor(
         }
     }
 
+    fun observeRememberedProducts(): Flow<List<RememberedProductEntity>> =
+        dao.observeRememberedProducts()
+            .flowOn(Dispatchers.Default)
+
+    /**
+     * Renombra o cambia el precio de un producto recordado. Si el nuevo nombre coincide
+     * con otro producto recordado, ambos se fusionan conservando el precio editado.
+     */
+    suspend fun updateRememberedProduct(
+        currentNormalizedName: String,
+        newName: String,
+        newPriceCents: Long,
+    ) {
+        val displayName = newName.trim()
+        require(currentNormalizedName.isNotBlank()) { "El producto no es válido" }
+        require(displayName.isNotEmpty()) { "El nombre no puede estar vacío" }
+        require(newPriceCents > 0) { "El precio debe ser mayor que cero" }
+
+        saleMutationMutex.withLock {
+            database.withTransaction {
+                val deletedRows = dao.deleteRememberedProduct(currentNormalizedName)
+                check(deletedRows == 1) { "El producto ya no existe" }
+                dao.upsertRememberedProduct(
+                    RememberedProductEntity(
+                        normalizedName = rememberedProductKey(displayName),
+                        displayName = displayName,
+                        priceCents = newPriceCents,
+                    ),
+                )
+            }
+        }
+    }
+
     suspend fun saveSale(lines: List<CartLine>, createdAt: Long = System.currentTimeMillis()) {
         require(lines.isNotEmpty()) { "No se puede guardar una venta vacía" }
 
@@ -216,6 +249,20 @@ class StoreRepository internal constructor(
                         ),
                     ),
                 )
+                // Recuerda el producto para autocompletar el precio la próxima vez.
+                // Conserva el primer nombre visible y actualiza siempre al último precio.
+                val rememberedKey = rememberedProductKey(normalizedName)
+                if (dao.findRememberedProduct(rememberedKey) != null) {
+                    dao.updateRememberedProductPrice(rememberedKey, priceCents)
+                } else {
+                    dao.upsertRememberedProduct(
+                        RememberedProductEntity(
+                            normalizedName = rememberedKey,
+                            displayName = normalizedName,
+                            priceCents = priceCents,
+                        ),
+                    )
+                }
             }
         }
     }

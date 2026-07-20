@@ -44,11 +44,16 @@ class PreviousVersionCompatibilityTest {
             AppDatabase::class.java,
             databaseName,
         )
-            .addMigrations(AppDatabase.MIGRATION_1_2)
+            .addMigrations(AppDatabase.MIGRATION_1_2, AppDatabase.MIGRATION_2_3)
             .build()
             .also { database = it }
         val repository = StoreRepository(currentDatabase)
 
+        // La migración 2→3 siembra el catálogo con la venta heredada, sin perderla.
+        val rememberedProducts = repository.observeRememberedProducts().first()
+        assertEquals(1, rememberedProducts.size)
+        assertEquals("Producto anterior", rememberedProducts.single().displayName)
+        assertEquals(275L, rememberedProducts.single().priceCents)
         assertEquals(
             Product(
                 barcode = LEGACY_BARCODE,

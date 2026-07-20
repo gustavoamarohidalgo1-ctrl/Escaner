@@ -21,6 +21,9 @@ fun formatMoney(cents: Long): String {
     return currencyFormatter.get()!!.format(BigDecimal.valueOf(cents, 2))
 }
 
+/** Devuelve el precio como texto editable sin símbolo (por ejemplo 350 → "3.50"). */
+fun formatCentsForInput(cents: Long): String = BigDecimal.valueOf(cents, 2).toPlainString()
+
 /**
  * Acepta precios como 3,50 o 3.50 y los transforma a céntimos sin usar Double.
  */

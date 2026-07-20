@@ -3,6 +3,7 @@ package com.gustavo.escaner.ui
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.gustavo.escaner.data.RememberedProductEntity
 import com.gustavo.escaner.data.SaleWithItems
 import com.gustavo.escaner.data.StoreRepository
 import java.time.Instant
@@ -65,6 +66,19 @@ class StoreViewModel(
     val messages = messageChannel.receiveAsFlow()
 
     private val dayBounds = MutableStateFlow(currentDayBounds())
+
+    // Catálogo persistente: se mantiene en memoria mientras haya suscriptores, así el
+    // autocompletado de precio no toca la base de datos en cada tecla.
+    val rememberedProducts: StateFlow<List<RememberedProductEntity>> =
+        repository.observeRememberedProducts()
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(
+                    stopTimeoutMillis = 5_000,
+                    replayExpirationMillis = 0,
+                ),
+                initialValue = emptyList(),
+            )
 
     val dailySummary: StateFlow<DailySalesState> = dayBounds
         .flatMapLatest { bounds ->
@@ -191,6 +205,36 @@ class StoreViewModel(
         val newBounds = currentDayBounds()
         if (dayBounds.value != newBounds) {
             dayBounds.value = newBounds
+        }
+    }
+
+    fun updateRememberedProduct(
+        currentNormalizedName: String,
+        newName: String,
+        newPriceCents: Long,
+    ) {
+        val cleanName = newName.trim()
+        if (cleanName.isEmpty()) {
+            messageChannel.trySend("Ingresa el nombre del producto")
+            return
+        }
+        if (newPriceCents <= 0) {
+            messageChannel.trySend("Ingresa un precio mayor que cero")
+            return
+        }
+
+        viewModelScope.launch {
+            try {
+                repository.updateRememberedProduct(
+                    currentNormalizedName = currentNormalizedName,
+                    newName = cleanName,
+                    newPriceCents = newPriceCents,
+                )
+                messageChannel.send("Producto actualizado correctamente")
+            } catch (error: Exception) {
+                error.rethrowIfCancellation()
+                messageChannel.send("No se pudo actualizar el producto; inténtalo otra vez")
+            }
         }
     }
 
